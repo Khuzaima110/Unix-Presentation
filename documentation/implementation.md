@@ -56,3 +56,43 @@ Both monitoring targets were successfully tested:
 
 Prometheus successfully collects CPU, memory,
 and filesystem metrics from Node Exporter.
+
+## 8. Disk Monitoring Automation
+A Bash script named disk_check.sh was created.
+
+Features:
+- Checks filesystem disk usage using df.
+- Uses an 80% warning threshold.
+- Excludes temporary filesystems and ISO media.
+- Displays OK or WARNING for each filesystem.
+- Saves reports to /var/lib/rockywatch/reports/disk-usage.log.
+
+## 9. Scheduled Execution
+The script is scheduled using cron.
+
+Schedule:
+*/5 * * * *
+
+The script runs automatically every five minutes.
+
+The crond service is enabled and running.
+
+## 10. User Management and Security
+The following accounts are configured:
+
+- khuzaima: Main administrator.
+- monitor_viewer: Regular monitoring user.
+- node_exporter: Restricted service account.
+- prometheus: Restricted service account.
+
+A group named rockywatch provides shared report access.
+
+The monitoring report directory uses:
+- Owner: root
+- Group: rockywatch
+- Directory permissions: 2770
+- Report permissions: 640
+
+The monitor_viewer account can read monitoring reports
+without accessing the private project directory or
+using administrator privileges.
