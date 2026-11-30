@@ -33,3 +33,26 @@ The following metrics were confirmed:
 - Install Grafana for dashboard visualization.
 - Create Bash monitoring scripts.
 - Configure automated tasks.
+
+## 6. Prometheus
+- Version: 3.16.0
+- Installation location: /usr/local/bin/prometheus
+- Service: prometheus.service
+- Web interface: 127.0.0.1:9091
+- Configuration: /etc/prometheus/prometheus.yml
+- Data directory: /var/lib/prometheus
+
+A dedicated system account named prometheus
+was created.
+
+Prometheus runs as a systemd service and
+starts automatically at boot.
+
+## 7. Monitoring Verification
+Both monitoring targets were successfully tested:
+
+- Prometheus: UP
+- Node Exporter: UP
+
+Prometheus successfully collects CPU, memory,
+and filesystem metrics from Node Exporter.
