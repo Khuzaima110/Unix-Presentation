@@ -27,12 +27,17 @@ The following metrics were confirmed:
 - Memory information
 - Filesystem information
 
-## 5. Next Steps
-- Install Prometheus.
-- Configure Prometheus to collect Node Exporter metrics.
-- Install Grafana for dashboard visualization.
-- Create Bash monitoring scripts.
-- Configure automated tasks.
+## 5. Implementation Status
+The main monitoring system has been implemented.
+
+Completed components:
+- Node Exporter collects system metrics.
+- Prometheus collects and stores monitoring data.
+- Bash automation checks disk usage.
+- Cron schedules automatic disk monitoring.
+- Linux users, groups, and permissions restrict access.
+- systemd manages both monitoring services.
+- Grafana was considered but was not included in the final implementation.
 
 ## 6. Prometheus
 - Version: 3.16.0
