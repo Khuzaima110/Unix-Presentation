@@ -1,0 +1,269 @@
+
+# RockyWatch Installation Guide
+
+## 1. Requirements
+- Rocky Linux 10.x (64-bit)
+- Internet connection
+- sudo privileges
+- Git
+- curl and wget
+
+## 2. Update the System
+```bash
+sudo dnf update -y
+```
+
+Install required tools:
+
+```bash
+sudo dnf install -y git curl wget
+```
+
+## 3. Clone the Project
+```bash
+git clone https://github.com/Khuzaima110/Unix-Presentation.git
+cd Unix-Presentation
+```
+
+## 4. Create Service Accounts
+Create restricted accounts for the monitoring services:
+
+```bash
+sudo useradd --system --no-create-home --shell /sbin/nologin node_exporter
+sudo useradd --system --no-create-home --shell /sbin/nologin prometheus
+```
+
+## 5. Create Required Directories
+```bash
+sudo mkdir -p /etc/prometheus
+sudo mkdir -p /var/lib/prometheus
+sudo mkdir -p /var/lib/rockywatch/reports
+
+sudo chown prometheus:prometheus /var/lib/prometheus
+```
+
+## 6. Install Node Exporter
+Download Node Exporter 1.13.1:
+
+```bash
+cd /tmp
+
+wget https://github.com/prometheus/node_exporter/releases/download/v1.13.1/node_exporter-1.13.1.linux-amd64.tar.gz
+
+tar -xzf node_exporter-1.13.1.linux-amd64.tar.gz
+
+sudo cp node_exporter-1.13.1.linux-amd64/node_exporter /usr/local/bin/
+```
+
+Set binary permissions:
+
+```bash
+sudo chown root:root /usr/local/bin/node_exporter
+sudo chmod 755 /usr/local/bin/node_exporter
+```
+
+Install the Node Exporter service:
+
+```bash
+cd ~/Unix-Presentation
+
+sudo cp configs/node_exporter/node_exporter.service /etc/systemd/system/
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now node_exporter
+```
+
+Verify:
+
+```bash
+systemctl status node_exporter
+curl http://127.0.0.1:9100/metrics
+```
+
+## 7. Install Prometheus
+Download Prometheus 3.16.0:
+
+```bash
+cd /tmp
+
+wget https://github.com/prometheus/prometheus/releases/download/v3.16.0/prometheus-3.16.0.linux-amd64.tar.gz
+
+tar -xzf prometheus-3.16.0.linux-amd64.tar.gz
+
+sudo cp prometheus-3.16.0.linux-amd64/prometheus /usr/local/bin/
+sudo cp prometheus-3.16.0.linux-amd64/promtool /usr/local/bin/
+```
+
+Set permissions:
+
+```bash
+sudo chown root:root /usr/local/bin/prometheus /usr/local/bin/promtool
+sudo chmod 755 /usr/local/bin/prometheus /usr/local/bin/promtool
+```
+
+Install the Prometheus configuration:
+
+```bash
+cd ~/Unix-Presentation
+
+sudo cp configs/prometheus/prometheus.yml /etc/prometheus/prometheus.yml
+sudo chown root:prometheus /etc/prometheus/prometheus.yml
+```
+
+Install the systemd service:
+
+```bash
+sudo cp configs/prometheus/prometheus.service /etc/systemd/system/
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now prometheus
+```
+
+Verify the configuration and service:
+
+```bash
+sudo promtool check config /etc/prometheus/prometheus.yml
+systemctl status prometheus
+```
+
+Prometheus web interface:
+
+http://127.0.0.1:9091
+
+Port 9091 is used because port 9090 may be occupied by Cockpit.
+
+
+## 8. Configure User Management and Permissions
+Create a regular monitoring user:
+
+```bash
+sudo useradd -m monitor_viewer
+sudo passwd monitor_viewer
+```
+
+Create the RockyWatch group:
+
+```bash
+sudo groupadd rockywatch
+```
+
+Add the main administrator and monitoring user to the group:
+
+```bash
+sudo usermod -aG rockywatch <your_username>
+sudo usermod -aG rockywatch monitor_viewer
+```
+
+Replace `<your_username>` with the Linux account that will run RockyWatch.
+
+Configure the shared reports directory:
+
+```bash
+sudo chown root:rockywatch /var/lib/rockywatch/reports
+sudo chmod 2770 /var/lib/rockywatch/reports
+```
+
+Log out and back in to refresh group membership.
+
+## 9. Configure Disk Monitoring Automation
+Make the script executable:
+
+```bash
+chmod +x scripts/disk_check.sh
+```
+
+Run it once:
+
+```bash
+./scripts/disk_check.sh
+```
+
+Restrict report permissions:
+
+```bash
+sudo chown <your_username>:rockywatch /var/lib/rockywatch/reports/disk-usage.log
+sudo chmod 640 /var/lib/rockywatch/reports/disk-usage.log
+```
+
+## 10. Schedule Automatic Execution
+Make sure cron is enabled:
+
+```bash
+sudo systemctl enable --now crond
+```
+
+Open the user's crontab:
+
+```bash
+crontab -e
+```
+
+Add the following line, replacing `<your_username>` with the actual Linux username:
+
+```cron
+*/5 * * * * /home/<your_username>/Unix-Presentation/scripts/disk_check.sh
+```
+
+Verify the scheduled task:
+
+```bash
+crontab -l
+```
+
+## 11. Final Verification
+Check that both monitoring services are running:
+
+```bash
+systemctl status node_exporter
+systemctl status prometheus
+```
+
+Check that Node Exporter provides metrics:
+
+```bash
+curl http://127.0.0.1:9100/metrics
+```
+
+Check Prometheus targets:
+
+```bash
+curl -s http://127.0.0.1:9091/api/v1/targets
+```
+
+Both targets should report a health status of "up":
+
+- prometheus
+- node_exporter
+
+Check the disk monitoring report:
+
+```bash
+cat /var/lib/rockywatch/reports/disk-usage.log
+```
+
+Check cron scheduling:
+
+```bash
+crontab -l
+systemctl status crond
+```
+
+Check user and group configuration:
+
+```bash
+id monitor_viewer
+id node_exporter
+id prometheus
+getent group rockywatch
+```
+
+Check report permissions:
+
+```bash
+ls -ld /var/lib/rockywatch/reports
+ls -l /var/lib/rockywatch/reports/
+```
+
+The monitoring system is operational when both
+Prometheus targets are healthy and disk reports
+are generated automatically.
